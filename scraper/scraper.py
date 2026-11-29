@@ -270,47 +270,106 @@ def obtener_tasa_mercadopago(browser=None):
     return None
  
 # =========================
-# FUNCIÓN REVOLUT (requests + Playwright fallback)
+# FUNCIÓN REVOLUT (requests + Playwright con UA real + respaldo verificado)
 # =========================
+# Revolut publica en su página de "Rendimientos Diarios" la tasa en el HTML
+# estático (titular + notas al pie). Pero desde las IPs de GitHub Actions su
+# anti-bot suele bloquear `requests` (y la UA "HeadlessChrome" de Playwright),
+# y antes el respaldo con Playwright NUNCA corría porque main() llamaba a esta
+# función sin `browser`. Resultado: REVOLUT quedaba en None (celda vacía).
+#
+# Regla editorial: mostramos la TASA ANUAL FIJA, NUNCA la GAT. El parser busca
+# solo frases de tasa fija ("tasa ... anual (fija) de hasta X%" y
+# "Tasa X% anual fija antes de impuestos") e ignora las GAT de las notas.
+#
+# Respaldo verificado a mano (revolut.com/es-MX/instant-access-savings,
+# 28-nov-2026): 15% anual fija en los PRIMEROS $25,000 (todos los planes;
+# después del 1er mes requiere 4 compras de M$50 cada 30 días o plan de pago).
+# Excedente: 7.00% (Estándar/Plus) · 7.30% Premium · 7.50% Metal · 7.80% Ultra.
+# ACTUALIZA a mano cuando Revolut cambie su oferta.
+REVOLUT_URL = "https://www.revolut.com/es-MX/instant-access-savings/"
+REVOLUT_FALLBACK = 15.0
+REVOLUT_TOPE = 25000  # solo informativo; el tope se muestra en la tabla del sitio
+
+
+def _extraer_tasa_revolut(texto):
+    """Devuelve la tasa anual FIJA más alta publicada por Revolut (no GAT), o None."""
+    plano = re.sub(r'<[^>]+>', ' ', texto)
+    plano = re.sub(r'&[^;]+;', ' ', plano)
+    plano = re.sub(r'\s+', ' ', plano)
+    candidatos = []
+    # Titular: "tasa de interés anual (fija) de hasta 15%" / "Tasa anual fija de hasta 15%"
+    for m in re.finditer(r'anual\s*\(?\s*fija\s*\)?\s*de\s*hasta\s*(\d+(?:\.\d+)?)\s*%', plano, re.IGNORECASE):
+        candidatos.append(float(m.group(1)))
+    # Notas al pie: "Tasa 15.00% anual fija antes de impuestos"
+    for m in re.finditer(r'Tasa\s+(\d+(?:\.\d+)?)\s*%\s*anual\s+fija', plano, re.IGNORECASE):
+        candidatos.append(float(m.group(1)))
+    # "tasa anual fija del 15%"
+    for m in re.finditer(r'tasa\s+anual\s+fija\s+del?\s+(\d+(?:\.\d+)?)\s*%', plano, re.IGNORECASE):
+        candidatos.append(float(m.group(1)))
+    validos = [v for v in candidatos if 5 <= v <= 20]
+    return round(max(validos), 2) if validos else None
+
+
 def obtener_tasa_revolut(browser=None):
-    # Intento 1: requests
+    # ===== Intento 1: requests (funciona fuera de GitHub Actions) =====
     try:
-        response = requests.get("https://www.revolut.com/es-MX/instant-access-savings/", headers=UA, timeout=10)
-        response.raise_for_status()
-        matches = re.findall(r'(\d+(?:\.\d+)?)\s*%', response.text)
-        valores = [float(m) for m in matches if 7 <= float(m) <= 16]
-        print("Revolut (requests) valores:", valores)
-        if valores:
-            # Preferir enteros (tasas nominales) sobre decimales (GAT)
-            enteros = [v for v in valores if v == int(v)]
-            return max(enteros) if enteros else max(valores)
+        headers_rv = {
+            "User-Agent": UA["User-Agent"],
+            "Accept": "text/html,application/xhtml+xml,*/*;q=0.8",
+            "Accept-Language": "es-MX,es;q=0.9,en;q=0.8",
+        }
+        response = requests.get(REVOLUT_URL, headers=headers_rv, timeout=15)
+        print(f"Revolut requests status: {response.status_code}")
+        if response.status_code == 200:
+            tasa = _extraer_tasa_revolut(response.text)
+            if tasa:
+                print(f"Revolut (requests): {tasa}%")
+                return tasa
     except Exception as e:
         print("Revolut requests falló:", e)
- 
-    # Intento 2: Playwright
+
+    # ===== Intento 2: Playwright con contexto + UA real (no "HeadlessChrome") =====
     if browser:
+        context = None
         try:
-            page = browser.new_page()
-            page.goto("https://www.revolut.com/es-MX/instant-access-savings/", timeout=30000)
-            page.wait_for_load_state("domcontentloaded", timeout=10000)
-            page.wait_for_timeout(3000)
+            context = browser.new_context(
+                user_agent=UA["User-Agent"],
+                locale="es-MX",
+                viewport={"width": 1366, "height": 900},
+                extra_http_headers={"Accept-Language": "es-MX,es;q=0.9,en;q=0.8"},
+            )
+            page = context.new_page()
+            page.goto(REVOLUT_URL, timeout=45000, wait_until="domcontentloaded")
+            try:
+                page.wait_for_function(
+                    "() => /anual\\s*\\(?fija/i.test(document.body.innerText)",
+                    timeout=15000
+                )
+            except Exception:
+                print("Revolut: timeout esperando la tasa; leyendo lo que haya...")
             for _ in range(4):
                 page.mouse.wheel(0, 1500)
                 page.wait_for_timeout(500)
-            contenido = page.locator("body").inner_text()
-            print("Revolut texto extraído (preview):", contenido[:500])
-            page.close()
-            # Filtrar solo enteros o .0 (tasas reales, no GAT)
-            matches = re.findall(r'(\d+(?:\.\d+)?)\s*%', contenido)
-            valores = [float(m) for m in matches if 7 <= float(m) <= 16]
-            print("Revolut (Playwright) valores:", valores)
-            if valores:
-                # Preferir enteros (tasas nominales) sobre decimales (GAT)
-                enteros = [v for v in valores if v == int(v)]
-                return max(enteros) if enteros else max(valores)
+            # Texto renderizado + HTML (las notas al pie pueden venir colapsadas)
+            contenido = page.locator("body").inner_text() + " " + page.content()
+            print("Revolut Playwright texto:", len(contenido), "chars | url:", page.url)
+            tasa = _extraer_tasa_revolut(contenido)
+            if tasa:
+                print(f"Revolut (Playwright): {tasa}%")
+                return tasa
         except Exception as e:
             print("Error Revolut Playwright:", e)
-    return None
+        finally:
+            if context:
+                try:
+                    context.close()
+                except Exception:
+                    pass
+
+    # ===== Respaldo: valor verificado a mano =====
+    print(f"WARN: Revolut — scrape en vivo falló; usando REVOLUT_FALLBACK = {REVOLUT_FALLBACK}%")
+    return REVOLUT_FALLBACK
  
 # =========================
 # FUNCIÓN MIFEL (scraping HTML / JSON)
@@ -1269,7 +1328,6 @@ def main():
  
     # Scrapers que funcionan con requests (sin Playwright)
     mp_tasa = obtener_tasa_mercadopago()
-    revolut_tasa = obtener_tasa_revolut()
     klar_tasas = obtener_tasa_klar()
  
     # Scrapers que necesitan Playwright (React SPAs o sitios que bloquean requests)
@@ -1283,6 +1341,7 @@ def main():
         finsus_tasas = obtener_tasas_finsus(browser)
         supertasas = obtener_tasas_supertasas(browser)
         openbank_tasa = obtener_tasa_openbank(browser)
+        revolut_tasa = obtener_tasa_revolut(browser)
         plata_tasas = obtener_tasas_plata(browser)
         stori_tasas = obtener_tasas_stori(browser)
         kubo_tasas = obtener_tasas_kubo(browser)
