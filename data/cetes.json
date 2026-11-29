@@ -1,5 +1,5 @@
 {
-  "last_update": "2026-11-28T23:39:14.531662+00:00",
+  "last_update": "2026-11-29T04:26:19.922416+00:00",
   "CETES": {
     "1_mes": 6.2,
     "3_meses": 6.49,
@@ -27,7 +27,7 @@
     "a_la_vista": 15.0
   },
   "REVOLUT": {
-    "a_la_vista": null
+    "a_la_vista": 15.0
   },
   "MIFEL": {
     "a_la_vista": 10.0
