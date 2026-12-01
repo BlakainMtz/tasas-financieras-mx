@@ -1,5 +1,5 @@
 {
-  "last_update": "2026-11-30T00:05:00.323815+00:00",
+  "last_update": "2026-12-01T08:31:17.445985+00:00",
   "CETES": {
     "1_mes": 6.2,
     "3_meses": 6.49,
@@ -7,7 +7,7 @@
     "1_ano": 6.88
   },
   "BONDDIA": {
-    "a_la_vista": 6.23
+    "a_la_vista": 6.19
   },
   "NU": {
     "a_la_vista": null,
@@ -33,11 +33,11 @@
     "a_la_vista": 10.0
   },
   "SUPERTASAS": {
-    "a_la_vista": 6.2,
-    "1_mes": 6.3,
-    "3_meses": 6.5,
-    "6_meses": 8.0,
-    "1_ano": 8.9
+    "a_la_vista": 6.3,
+    "1_mes": 6.4,
+    "3_meses": 6.6,
+    "6_meses": 7.8,
+    "1_ano": 8.7
   },
   "FINSUS": {
     "a_la_vista": 7.01,
