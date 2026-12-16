@@ -1,13 +1,13 @@
 {
-  "last_update": "2026-12-15T13:53:52.332601+00:00",
+  "last_update": "2026-12-16T08:31:07.033464+00:00",
   "CETES": {
-    "1_mes": 6.2,
-    "3_meses": 6.45,
-    "6_meses": 6.67,
+    "1_mes": 6.21,
+    "3_meses": 6.47,
+    "6_meses": 6.64,
     "1_ano": 6.88
   },
   "BONDDIA": {
-    "a_la_vista": 6.15
+    "a_la_vista": 5.88
   },
   "NU": {
     "a_la_vista": null,
