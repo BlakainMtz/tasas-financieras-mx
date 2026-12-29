@@ -1,13 +1,13 @@
 {
-  "last_update": "2026-12-29T01:49:24.874811+00:00",
+  "last_update": "2026-12-29T23:31:12.721378+00:00",
   "CETES": {
-    "1_mes": 6.35,
-    "3_meses": 6.5,
-    "6_meses": 6.7,
+    "1_mes": 6.5,
+    "3_meses": 6.56,
+    "6_meses": 6.73,
     "1_ano": 7.03
   },
   "BONDDIA": {
-    "a_la_vista": 6.09
+    "a_la_vista": 6.35
   },
   "NU": {
     "a_la_vista": null,
@@ -62,13 +62,13 @@
   "PLATA": {
     "a_la_vista": 15.0,
     "tasa_max": 15.0,
-    "flexible": 8.5,
-    "flexible_base": 7.0,
+    "flexible": 8.0,
+    "flexible_base": 6.0,
     "ultra_promo": 15.0,
-    "1_mes": 9.0,
+    "1_mes": 8.1,
     "3_meses": 9.25,
     "6_meses": 9.5,
-    "1_ano": 10.5
+    "1_ano": 10.0
   },
   "STORI": {
     "a_la_vista": 7.0,
